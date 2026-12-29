@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>AddDbUser</Title>
+			<Shortcut>adbu</Shortcut>
+			<Description>Add a Db User and add it to roles</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>UserName</ID>
+					<ToolTip>Enter the user name</ToolTip>
+					<Default>TheUser</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[CREATE USER [$UserName$] FROM  EXTERNAL PROVIDER  WITH DEFAULT_SCHEMA=[dbo];
+
+EXEC sp_addrolemember 'db_DataReader','$UserName$';
+EXEC sp_addrolemember 'db_DataWriter','$UserName$';
+EXEC sp_addrolemember 'db_Executor','$UserName$';
+--EXEC sp_addrolemember 'db_Owner','$UserName$';]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

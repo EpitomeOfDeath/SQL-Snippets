@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>QD_InsertRowsFromSelectStatement</Title>
+			<Shortcut>QD_IRFSS</Shortcut>
+			<Description>Base executionstrinf for sp sp_QuickDev_InsertRowsFromSelectStatement</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[
+EXEC sp_QuickDev_InsertRowsFromSelectStatement
+	@CompleteSelectStateMent = 'SELECT * FROM sys.objects'
+	, @OrderbyStatement = NULL
+	, @DestinationTable = 'mysysobjects'
+	, @FilterWhereStateMentOnResult = 'where(1=1)'
+	, @ValuesBatchSize = 500
+	, @CreateTable = 1
+	, @IdentityInsert = 0
+	, @Spacing = 3
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

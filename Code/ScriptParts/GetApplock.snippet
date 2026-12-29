@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>GetAppLock</Title>
+			<Shortcut>GAL</Shortcut>
+			<Description>Get an applock.</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[
+/*
+For more information about sp_GetAppLock visit:
+https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-getapplock-transact-sql?view=sql-server-ver16
+*/
+EXEC sys.sp_getAppLock
+	@Resource = 'thelocker'
+	, @LockOwner = 'Session' /*Transaction, Session*/
+	, @LockMode = 'Exclusive' /*Shared, Update, IntentShared, IntentExclusive, Exclusive*/
+	, @LockTimeOut = -1
+	, @DbPrincipal = '';
+	
+PRINT 'Do Stuff here.'
+
+EXEC sys.sp_ReleaseAppLock
+	@Resource = 'thelocker'
+	, @LockOwner = 'Session'
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

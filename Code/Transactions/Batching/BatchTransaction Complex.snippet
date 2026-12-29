@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Batch Transaction Complex</Title>
+			<Shortcut>btc</Shortcut>
+			<Description>INSERT/UPDATE/DELETE records in batch</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[
+DECLARE
+	@BatchSize DECIMAL(10, 2) = 3000.0
+	, @BatchId BIGINT
+
+DROP TABLE IF EXISTS #BatchHelper
+CREATE TABLE #BatchHelper
+(
+	[Id] BIGINT
+	, BatchId BIGINT
+	, INDEX ix_BatchId (BatchId)
+)
+INSERT INTO #BatchHelper
+(
+	[Id]
+	, BatchId
+)
+SELECT
+	[Id]
+	, CEILING(ROW_NUMBER() OVER (ORDER BY Id) / @BatchSize) AS BatchId
+FROM
+	TheTableToDeleteFrom
+
+SELECT
+	@BatchId = ISNULL(MIN(BatchId), -1)
+FROM
+	#BatchHelper
+
+WHILE
+	@BatchId != -1
+BEGIN
+	SELECT
+		@BatchId = ISNULL(MIN(BatchId), -1)
+	FROM
+		#BatchHelper
+	WHERE
+		BatchId > @BatchId
+
+	/*Sample work, replace with your batchable transaction. (UPDATE, INSERT, DELETE....)*/
+	DELETE TheTableToDeleteFrom
+	WHERE EXISTS(
+		SELECT 1 FROM #BatchHelper bh WHERE bh.Id = TheTableToDeleteFrom.Id AND bh.BatchId = @BatchId) 
+			
+END
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

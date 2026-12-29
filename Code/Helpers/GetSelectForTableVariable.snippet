@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>GetSelectForTableVariable</Title>
+			<Shortcut>gsftv</Shortcut>
+			<Description>Get a Select Into for a table variable</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>TableVariable</ID>
+					<ToolTip>Enter the name of the table variable</ToolTip>
+					<Default>tblSomeVar</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[SELECT
+	'DECLARE @' + '$TableVariable$ $TableVariable$' As Code
+	, 40 As Srt
+UNION ALL
+SELECT
+	'INSERT INTO @' + '$TableVariable$' As Code
+	, 50 As Srt
+UNION ALL
+SELECT
+	'SELECT' As Code
+	, 60 As Srt
+UNION ALL
+SELECT
+	SPACE(3) + IIF(c.column_id = 1, '', ', ' ) + c.[name]
+	, 70 AS Srt
+FROM
+	sys.table_types tt
+INNER JOIN
+	sys.columns c
+		ON c.object_id = tt.type_table_object_id
+WHERE
+	tt.[name] = '$TableVariable$'
+UNION ALL
+SELECT
+	'FROM' As Code
+	, 80 As Srt
+UNION ALL
+SELECT
+	SPACE(3) + 'SomeTable' As Code
+	, 90 As Srt
+UNION ALL
+SELECT
+	'WHERE' As Code
+	, 100 As Srt
+UNION ALL
+SELECT
+	SPACE(3) + '1 = (SELECT 1)' As Code
+	, 110 As Srt
+
+
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

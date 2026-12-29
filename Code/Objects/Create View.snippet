@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>  
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">  
+<_locDefinition xmlns="urn:locstudio">  
+    <_locDefault _loc="locNone" />  
+    <_locTag _loc="locData">Title</_locTag>  
+    <_locTag _loc="locData">Description</_locTag>  
+    <_locTag _loc="locData">Micael Uthas (uthas.com)</_locTag>  
+    <_locTag _loc="locData">ToolTip</_locTag>  
+   <_locTag _loc="locData">Default</_locTag>  
+</_locDefinition>  
+<CodeSnippet Format="1.0.0">  
+<Header>  
+<Title>Create View</Title>  
+                        <Shortcut>CCVW</Shortcut>  
+<Description>Creates a view</Description>  
+<Author>Micael Uthas (uthas.com)</Author>  
+<SnippetTypes>  
+    <SnippetType>Expansion</SnippetType>  
+</SnippetTypes>  
+</Header>  
+<Snippet>  
+<Declarations>  
+  <Literal>  
+    <ID>ViewName</ID>  
+    <ToolTip>Name of the View</ToolTip>  
+    <Default>ViewName</Default>  
+  </Literal>
+  <Literal>
+    <ID>TableName</ID>
+    <ToolTip>Name of the table</ToolTip>
+    <Default>TableName</Default>
+  </Literal>
+	<Literal>
+		<ID>Schema</ID>
+		<ToolTip>SchemaName(default dbo)</ToolTip>
+		<Default>dbo</Default>
+	</Literal>
+</Declarations>  
+<Code Language="SQL">
+  <![CDATA[
+IF NOT EXISTS (SELECT * FROM sys.views WHERE object_id = OBJECT_ID(N'[$Schema$].[$ViewName$]'))
+    exec sp_executesql
+	    N'Create View [$Schema].[$ViewName$] AS SELECT 1 AS col01';
+GO
+
+ALTER View [$Schema].[$ViewName$]
+AS
+
+SELECT DISTINCT
+    *
+FROM
+    [$Schema].[$TableName$]
+WHERE
+    1 = (SELECT 2);
+
+GO
+]]>  
+</Code>  
+</Snippet>  
+</CodeSnippet>  
+</CodeSnippets>  

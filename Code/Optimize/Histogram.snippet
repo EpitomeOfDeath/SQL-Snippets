@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Histogram</Title>
+			<Shortcut>shist</Shortcut>
+			<Description>Show histogram for a table and column(if needed)</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>SomeLit</ID>
+					<ToolTip>Add a litteral to replace stuff in code</ToolTip>
+					<Default>avalue</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[
+UPDATE STATISTICS dbo.SomeTable WITH FULLSCAN;
+
+/*Histogram for a column*/
+DBCC SHOW_STATISTICS
+    (SomeTable, SomeColumn)
+WITH HISTOGRAM;
+
+/*Histogram for an index*/
+DBCC SHOW_STATISTICS
+    (SomeTable, [SomeIndex])
+WITH HISTOGRAM;
+
+
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

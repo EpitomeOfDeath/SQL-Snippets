@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>ListStatistics</Title>
+			<Shortcut>lst</Shortcut>
+			<Description>List statistics for a table</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[DECLARE
+    @ObjectName SYSNAME = 'thetable'/*Enter table name here*/
+
+SELECT  
+    s.name AS StatisticName,
+    c.name AS LeadingColumn,
+    s.auto_created,
+    s.user_created,
+    s.has_filter,
+    s.filter_definition,
+    s.no_recompute,
+    'DBCC SHOW_STATISTICS(''' + @ObjectName + ''',''' + s.[name] + ''') WITH HISTOGRAM;' As ShowIndexStatistics,
+    'DBCC SHOW_STATISTICS(''' + @ObjectName + ''',''' + c.[name] + ''');' As ShowLeadingColumnStatistics
+FROM sys.stats AS s
+JOIN sys.stats_columns AS sc
+    ON s.object_id = sc.object_id AND s.stats_id = sc.stats_id
+JOIN sys.columns AS c
+    ON sc.object_id = c.object_id AND sc.column_id = c.column_id
+WHERE sc.stats_column_id = 1  
+    AND s.object_id = OBJECT_ID(@ObjectName)
+ORDER BY s.name;]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

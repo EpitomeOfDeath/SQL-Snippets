@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>BatchDelete</Title>
+			<Shortcut>BDEL</Shortcut>
+			<Description>Effective batch delete</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[
+DECLARE
+	@LargestIdProcessed INT = -1,
+	@NextBatchIdMax INT,
+	@RC INT = 1;
+ 
+WHILE (@RC > 0)
+BEGIN
+ 
+  SELECT TOP (1000) @NextBatchIdMax = Id
+  FROM Comments
+  WHERE Id > @LargestIdProcessed
+    AND Userid = 1
+  ORDER BY Id ASC;
+ 
+  DELETE Comments
+  WHERE Userid = 1
+    AND Id > @LargestIdProcessed
+    AND Id <= @NextBatchIdMax;
+ 
+  SET @RC = @@ROWCOUNT;
+  SET @LargestIdProcessed = @NextBatchIdMax;
+ 
+END]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

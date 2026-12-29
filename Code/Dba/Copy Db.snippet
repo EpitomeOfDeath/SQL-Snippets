@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Copy Database</Title>
+			<Shortcut>cpdb</Shortcut>
+			<Description>Copies a database</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[Declare
+	@Epn SYSNAME; 
+	
+BEGIN TRY
+	SET @Epn = (
+	select 
+	o.elastic_pool_name 
+	from sys.database_service_objectives o
+	join sys.databases d on
+	  o.database_id = d.database_id);
+END TRY
+BEGIN CATCH
+END CATCH
+
+
+DECLARE
+	@SqlStmnt NVARCHAR(1024) = '
+CREATE DATABASE ' + QUOTENAME(DB_NAME() + '_' + CONVERT(VARCHAR(8), GETUTCDATE(), 112)) + '
+AS COPY OF ' + QUOTENAME(DB_NAME());
+
+IF(@Epn IS NOT NULL)
+	SET @SqlStmnt = @SqlStmnt + '
+	(SERVICE_OBJECTIVE = ELASTIC_POOL( name = ' + QUOTENAME(@Epn) + ' ));';
+
+Print 'RUN THIS IN [master] db to check progress (this is an azync operation in azure). (Select * from sys.dm_operation_status).';
+
+EXEC sp_executeSql
+	@SqlStmnt = @SqlStmnt;]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

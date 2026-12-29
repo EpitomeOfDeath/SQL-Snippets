@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>  
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">  
+<_locDefinition xmlns="urn:locstudio">  
+    <_locDefault _loc="locNone" />  
+    <_locTag _loc="locData">Add column to table</_locTag>  
+    <_locTag _loc="locData">Description</_locTag>  
+    <_locTag _loc="locData">Micael Uthas (uthas.com)</_locTag>  
+    <_locTag _loc="locData">ToolTip</_locTag>  
+   <_locTag _loc="locData">Default</_locTag>  
+</_locDefinition>  
+<CodeSnippet Format="1.0.0">  
+<Header>  
+<Title>Add Default to column</Title>  
+                        <Shortcut>ADDDEFTOCOL</Shortcut>  
+<Description>Add Default to a column if it has no default</Description>  
+<Author>Micael Uthas (uthas.com)</Author>  
+<SnippetTypes>  
+    <SnippetType>Expansion</SnippetType>  
+</SnippetTypes>  
+</Header>  
+<Snippet>
+  <Declarations>
+    <Literal>
+      <ID>Tablename</ID>
+      <ToolTip>Name of the table</ToolTip>
+      <Default>TableX</Default>
+    </Literal>
+	  <Literal>
+		  <ID>ColumnX</ID>
+		  <ToolTip>Name of the column to ALTER</ToolTip>
+		  <Default>ColumnX</Default>
+	  </Literal>
+	  <Literal>
+		  <ID>DefaultValue</ID>
+		  <ToolTip>The Datatype and the default off the column.</ToolTip>
+		  <Default>DefaultValue</Default>
+	  </Literal>
+  </Declarations>
+<Code Language="SQL">
+  <![CDATA[
+  IF EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '$Tablename$' AND COLUMN_NAME='$ColumnX$')
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '$Tablename$' AND COLUMN_NAME='$ColumnX$' AND ISNULL(COLUMN_DEFAULT, '') != ('$DefaultValue$'))
+	    ALTER TABLE [dbo].[$Tablename$] ADD DEFAULT('$DefaultValue$') FOR  $ColumnX$;
+GO
+]]>  
+</Code>  
+</Snippet>  
+</CodeSnippet>  
+</CodeSnippets>  

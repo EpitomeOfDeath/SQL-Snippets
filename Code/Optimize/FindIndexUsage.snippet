@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Find index usage</Title>
+			<Shortcut>fiu</Shortcut>
+			<Description>Find stored objects in querystore where a index is realy used in an Index Seek or Index Scan</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[
+DECLARE
+	@IndexToAnalyse SYSNAME = 'THE_INDEX_TO_ANALYSE'
+	, @SqlStmnt NVARCHAR(MAX)
+
+DROP TABLE IF EXISTS #IndexInfoBase
+CREATE TABLE #IndexInfoBase
+(
+	[Query] NVARCHAR(MAX)
+	, ObjectName SYSNAME NULL
+	, Plan_Id BIGINT
+	, [sExecutionplan] NVARCHAR(MAX)
+	, [Executionplan] XML
+	, [Executionplan2] XML
+	, last_execution_time DATETIME
+)
+
+INSERT INTO #IndexInfoBase
+(
+	[Query]
+	, Plan_Id
+	, ObjectName
+	, [sExecutionplan]
+	, [Executionplan2]
+	, last_execution_time
+)
+SELECT
+	qsqt.query_sql_text AS [Query]
+	, qsp.plan_id
+	, OBJECT_NAME(qsq.object_id) As ObjectName
+    , REPLACE(REPLACE(qsp.query_plan, '[', ''), ']', '')
+    , CONVERT(XML, REPLACE(REPLACE(qsp.query_plan, '[', ''), ']', ''))
+	, qsq.last_execution_time
+FROM
+	sys.query_store_query AS qsq
+JOIN sys.query_store_query_text AS qsqt
+    ON qsqt.query_text_id = qsq.query_text_id
+JOIN sys.query_store_plan AS qsp
+    ON qsp.query_id = qsq.query_id
+WHERE
+	qsp.query_plan LIKE '%' + @IndexToAnalyse + '%';
+
+--Remove NS declaration
+UPDATE #IndexInfoBase
+SET
+	[Executionplan] = '<ShowPlanXML'
++ SUBSTRING([sExecutionplan], CHARINDEX('>', [sExecutionplan]), 10000000);
+
+SET @SqlStmnt = '
+SELECT
+	[Query]
+	, Plan_Id
+	, ObjectName
+	, [Executionplan2] AS [Executionplan]
+	, [Executionplan] As [ExecutionplanRaw]
+	, last_execution_time
+FROM
+	#IndexInfoBase
+WHERE
+	[Executionplan].exist(''//RelOp[@LogicalOp="Index Seek"]//Object[@Index="' + @IndexToAnalyse + '"]'') = 1
+	OR
+	[Executionplan].exist(''//RelOp[@LogicalOp="Index Scan"]//Object[@Index="' + @IndexToAnalyse + '"]'') = 1
+	OPTION(RECOMPILE);'
+
+EXEC sp_executesql
+	@SqlStmnt = @SqlStmnt;
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

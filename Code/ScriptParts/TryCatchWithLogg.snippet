@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>  
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">  
+<_locDefinition xmlns="urn:locstudio">  
+    <_locDefault _loc="locNone" />  
+    <_locTag _loc="locData">Title</_locTag>  
+    <_locTag _loc="locData">Description</_locTag>  
+    <_locTag _loc="locData">Micael Uthas (uthas.com)</_locTag>  
+    <_locTag _loc="locData">ToolTip</_locTag>  
+   <_locTag _loc="locData">Default</_locTag>  
+</_locDefinition>  
+<CodeSnippet Format="1.0.0">  
+<Header>  
+<Title>TryCatch</Title>  
+                        <Shortcut></Shortcut>  
+<Description>Trycatch with error logging.</Description>  
+<Author>Micael Uthas (uthas.com)</Author>  
+<SnippetTypes>  
+    <SnippetType>SurroundsWith</SnippetType>  
+</SnippetTypes>  
+</Header>  
+<Snippet>  
+<Declarations>  
+
+</Declarations>  
+<Code Language="SQL">
+  <![CDATA[DECLARE
+	@ErrorHndlType INT = 1
+	, @EnterTrancount INT = @@TRANCOUNT
+	, @ErrorLogText NVARCHAR(Max)
+	
+BEGIN TRY
+	PRINT 'DoStuff'
+END TRY
+BEGIN CATCH
+	WHILE @@TRANCOUNT > @EnterTrancount
+		ROLLBACK TRANM
+	
+	SET @ErrorLogText =
+	'Error occured when doing stuff:'	+ Isnull('StuffDoer', 'NA')
+	+ CHAR(13) + CHAR(10) + 'ERROR_NUMBER = '		+ CONVERT(NVARCHAR, ERROR_NUMBER())
+	+ CHAR(13) + CHAR(10) + 'ERROR_SEVERITY = '		+ CONVERT(NVARCHAR, ERROR_SEVERITY())
+	+ CHAR(13) + CHAR(10) + 'ERROR_STATE = '		+ CONVERT(NVARCHAR, ERROR_STATE())
+	+ CHAR(13) + CHAR(10) + 'ERROR_PROCEDURE = '	+ ERROR_PROCEDURE()
+	+ CHAR(13) + CHAR(10) + 'ERROR_LINE = '			+ CONVERT(NVARCHAR, ERROR_LINE())
+	+ CHAR(13) + CHAR(10) + 'ERROR_MESSAGE = '		+ ERROR_MESSAGE()
+
+	IF(@ErrorHndlType = 1)
+		RAISERROR(@ErrorLogText, 16, 1)
+	IF(@ErrorHndlType = 2)
+		PRINT 'Do somethin else with error:'
+		+ CHAR(10)
+		+ @ErrorLogText
+END CATCH
+]]>  
+</Code>  
+</Snippet>  
+</CodeSnippet>  
+</CodeSnippets>  

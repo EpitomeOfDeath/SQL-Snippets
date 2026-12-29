@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>template</Title>
+			<Shortcut>tmpl</Shortcut>
+			<Description>Template snippet</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>SomeLit</ID>
+					<ToolTip>Add a litteral to replace stuff in code</ToolTip>
+					<Default>avalue</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[DROP TABLE IF EXISTS #Tables
+CREATE TABLE #Tables
+(
+    [object_id] INT
+    , [name] SYSNAME
+)
+INSERT INTO #Tables
+SELECT
+    t.[object_id]
+    , t.[name]
+FROM
+    sys.tables t
+WHERE EXISTS
+(
+    SELECT
+        1
+    FROM
+        sys.foreign_keys fk
+    WHERE
+        fk.parent_object_id = t.object_id
+)
+
+/*
+Add removal of tables not to drop Foreign Keys on
+*/
+
+SELECT
+    'ALTER TABLE ' + QUOTENAME(OBJECT_NAME(fk.parent_object_id))
+    + ' DROP CONSTRAINT ' + QUOTENAME(fk.name) + ';' AS DropForeignKeyScript
+FROM
+    sys.foreign_keys AS fk
+INNER JOIN
+    #Tables t
+        ON t.[object_id] = fk.parent_object_id
+ORDER BY
+    SCHEMA_NAME(fk.parent_object_id)
+    , OBJECT_NAME(fk.parent_object_id)
+    , fk.name;
+
+WITH ForeignKeyDetails AS (
+    SELECT
+        fk.name AS FK_Name
+        , QUOTENAME(OBJECT_NAME(fk.parent_object_id)) AS ParentTable
+        , QUOTENAME(OBJECT_NAME(fk.referenced_object_id)) AS ReferencedTable
+        , fk.delete_referential_action
+        , fk.update_referential_action
+        , STUFF((
+            SELECT ', ' + QUOTENAME(COL_NAME(fkc.parent_object_id, fkc.parent_column_id))
+            FROM sys.foreign_key_columns AS fkc
+            WHERE fkc.constraint_object_id = fk.object_id
+            ORDER BY fkc.constraint_column_id
+            FOR XML PATH(''), TYPE
+        ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS ParentColumns
+        , STUFF((
+            SELECT ', ' + QUOTENAME(COL_NAME(fkc.referenced_object_id, fkc.referenced_column_id))
+            FROM sys.foreign_key_columns AS fkc
+            WHERE fkc.constraint_object_id = fk.object_id
+            ORDER BY fkc.constraint_column_id
+            FOR XML PATH(''), TYPE
+        ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS ReferencedColumns
+    FROM
+        sys.foreign_keys AS fk
+    INNER JOIN
+        #Tables t
+            ON t.[object_id] = fk.parent_object_id
+
+)
+SELECT
+    'ALTER TABLE ' + ParentTable
+    + ' WITH CHECK '
+    + 'ADD CONSTRAINT ' + QUOTENAME(FK_Name)
+    + ' FOREIGN KEY (' + ParentColumns + ') '
+    + 'REFERENCES ' + ReferencedTable + ' (' + ReferencedColumns + ')'
+    + CASE delete_referential_action
+        WHEN 1 THEN ' ON DELETE CASCADE'
+        WHEN 2 THEN ' ON DELETE SET NULL'
+        WHEN 3 THEN ' ON DELETE SET DEFAULT'
+        ELSE ''
+    END
+    + CASE update_referential_action
+        WHEN 1 THEN ' ON UPDATE CASCADE'
+        WHEN 2 THEN ' ON UPDATE SET NULL'
+        WHEN 3 THEN ' ON UPDATE SET DEFAULT'
+        ELSE ''
+    END
+    + ';' AS CreateForeignKeyScript
+FROM
+    ForeignKeyDetails
+ORDER BY
+    ParentTable
+    , FK_Name;
+
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

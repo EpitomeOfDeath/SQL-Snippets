@@ -1,0 +1,156 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <Name>SQL_Snippets</Name>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectVersion>4.1</ProjectVersion>
+    <ProjectGuid>{04d96aa8-e4a5-41a1-93e1-df1b407ef16d}</ProjectGuid>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql160DatabaseSchemaProvider</DSP>
+    <OutputType>Database</OutputType>
+    <RootPath>
+    </RootPath>
+    <RootNamespace>SQL_Snippets</RootNamespace>
+    <AssemblyName>SQL_Snippets</AssemblyName>
+    <ModelCollation>1033, CI</ModelCollation>
+    <DefaultFileStructure>BySchemaAndSchemaType</DefaultFileStructure>
+    <DeployToDatabase>True</DeployToDatabase>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetLanguage>CS</TargetLanguage>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <SqlServerVerification>False</SqlServerVerification>
+    <IncludeCompositeObjects>True</IncludeCompositeObjects>
+    <TargetDatabaseSet>True</TargetDatabaseSet>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <OutputPath>bin\Release\</OutputPath>
+    <BuildScriptName>$(MSBuildProjectName).sql</BuildScriptName>
+    <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <DefineDebug>false</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <OutputPath>bin\Debug\</OutputPath>
+    <BuildScriptName>$(MSBuildProjectName).sql</BuildScriptName>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <DefineDebug>true</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">11.0</VisualStudioVersion>
+    <!-- Default to the v11.0 targets path if the targets file for the current VS version is not found -->
+    <SSDTExists Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets')">True</SSDTExists>
+    <VisualStudioVersion Condition="'$(SSDTExists)' == ''">11.0</VisualStudioVersion>
+  </PropertyGroup>
+  <Import Condition="'$(SQLDBExtensionsRefPath)' != ''" Project="$(SQLDBExtensionsRefPath)\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+  <Import Condition="'$(SQLDBExtensionsRefPath)' == ''" Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+  <ItemGroup>
+    <Folder Include="Properties" />
+    <Folder Include="Code" />
+    <Folder Include="Code\Dba" />
+    <Folder Include="Code\Helpers" />
+    <Folder Include="Code\Objects" />
+    <Folder Include="Code\Optimize" />
+    <Folder Include="Code\Other" />
+    <Folder Include="Code\QuickDevExecution" />
+    <Folder Include="Code\ScriptParts" />
+    <Folder Include="Code\Security" />
+    <Folder Include="Code\Transactions" />
+    <Folder Include="Code\Transactions\Batching" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Code\Dba\Copy Db.snippet" />
+    <None Include="Code\Dba\IndexRebuild.snippet" />
+    <None Include="Code\Dba\SpsWithInvalidReferences.snippet" />
+    <None Include="Code\Dba\Template.snippet" />
+    <None Include="Code\Helpers\FindConcatWhere.snippet" />
+    <None Include="Code\Helpers\FindObjects.snippet" />
+    <None Include="Code\Helpers\FixColList.snippet" />
+    <None Include="Code\Helpers\GetColsFromSelect.snippet" />
+    <None Include="Code\Helpers\GetColsFrTable.snippet" />
+    <None Include="Code\Helpers\GetColsFrTableCreate.snippet" />
+    <None Include="Code\Helpers\GetCreateIndexOnFkColums.snippet" />
+    <None Include="Code\Helpers\GetDropCreateForeignKeys.snippet" />
+    <None Include="Code\Helpers\GetIndexCrFromTableFK.snippet" />
+    <None Include="Code\Helpers\GetNHBErrSpExec.snippet" />
+    <None Include="Code\Helpers\GetSelectForTableVariable.snippet" />
+    <None Include="Code\Helpers\GetSpParamSniff.snippet" />
+    <None Include="Code\Helpers\SelectListColumnCount.snippet" />
+    <None Include="Code\Helpers\Template.snippet" />
+    <None Include="Code\Objects\Add Column to table.snippet" />
+    <None Include="Code\Objects\Add Default To Column.snippet" />
+    <None Include="Code\Objects\Add FK To Column.snippet" />
+    <None Include="Code\Objects\Add Index To Table.snippet" />
+    <None Include="Code\Objects\Add Unique Constraint.snippet" />
+    <None Include="Code\Objects\Create Procedure.snippet" />
+    <None Include="Code\Objects\Create Scalar Function.snippet" />
+    <None Include="Code\Objects\Create Table Function.snippet" />
+    <None Include="Code\Objects\Create Table Inline Function.snippet" />
+    <None Include="Code\Objects\Create Table.snippet" />
+    <None Include="Code\Objects\Create Trigger.snippet" />
+    <None Include="Code\Objects\Create View.snippet" />
+    <None Include="Code\Objects\CreateIndexFromMissingIndexDetails.snippet" />
+    <None Include="Code\Objects\Drop column.snippet" />
+    <None Include="Code\Objects\Template.snippet" />
+    <None Include="Code\Optimize\Advanced profiling.snippet" />
+    <None Include="Code\Optimize\Clear plans.snippet" />
+    <None Include="Code\Optimize\Current ANSI Settings.snippet" />
+    <None Include="Code\Optimize\Current Running Queries.snippet" />
+    <None Include="Code\Optimize\Current UserOptions.snippet" />
+    <None Include="Code\Optimize\Expensive Queries.snippet" />
+    <None Include="Code\Optimize\FindIndexUsage.snippet" />
+    <None Include="Code\Optimize\Histogram.snippet" />
+    <None Include="Code\Optimize\IndexAnalyse.snippet" />
+    <None Include="Code\Optimize\IndexDuplicates.snippet" />
+    <None Include="Code\Optimize\IndexFillFactorAndFragmentation.snippet" />
+    <None Include="Code\Optimize\ListStatistics.snippet" />
+    <None Include="Code\Optimize\Missing Indexes.snippet" />
+    <None Include="Code\Optimize\MissingIndexUsedWhere.snippet" />
+    <None Include="Code\Optimize\QueryProgress.snippet" />
+    <None Include="Code\Optimize\Template.snippet" />
+    <None Include="Code\Other\AddParameter.snippet" />
+    <None Include="Code\Other\ConcatFilesVBS.snippet" />
+    <None Include="Code\Other\GenMergeScriptVba.snippet" />
+    <None Include="Code\Other\Header.snippet" />
+    <None Include="Code\Other\MINMAX_INTS.snippet" />
+    <None Include="Code\Other\Template.snippet" />
+    <None Include="Code\QuickDevExecution\sp_QuickDev_InsertRowsFromSelectStatement.snippet" />
+    <None Include="Code\QuickDevExecution\Template.snippet" />
+    <None Include="Code\ScriptParts\BatchDelete.snippet" />
+    <None Include="Code\ScriptParts\ConcatRows1.snippet" />
+    <None Include="Code\ScriptParts\ConcatRows2.snippet" />
+    <None Include="Code\ScriptParts\Create Cursor Dynamic SQL Execute.snippet" />
+    <None Include="Code\ScriptParts\Create Cursor.snippet" />
+    <None Include="Code\ScriptParts\Cross Apply Values.snippet" />
+    <None Include="Code\ScriptParts\FastTableRowCount.snippet" />
+    <None Include="Code\ScriptParts\GetApplock.snippet" />
+    <None Include="Code\ScriptParts\OpenXml.snippet" />
+    <None Include="Code\ScriptParts\PrimaryKeyWhile.snippet" />
+    <None Include="Code\ScriptParts\PrintbyRaiserror.snippet" />
+    <None Include="Code\ScriptParts\Select From Values.snippet" />
+    <None Include="Code\ScriptParts\Template.snippet" />
+    <None Include="Code\ScriptParts\TryCatchWithLogg.snippet" />
+    <None Include="Code\Security\AddDbUser.snippet" />
+    <None Include="Code\Security\DbUsersAndRoles.snippet" />
+    <None Include="Code\Security\GrantStoredProcedure.snippet" />
+    <None Include="Code\Security\GrantTable.snippet" />
+    <None Include="Code\Security\GrantUDEF.snippet" />
+    <None Include="Code\Security\GrantView.snippet" />
+    <None Include="Code\Security\Nefab_App_User.snippet" />
+    <None Include="Code\Security\Template.snippet" />
+    <None Include="Code\Transactions\Batching\BatchDelete Simple.snippet" />
+    <None Include="Code\Transactions\Batching\BatchTransaction Complex.snippet" />
+    <None Include="Code\Transactions\Template.snippet" />
+    <None Include="_Add and use Snippets in SQL Server Management Studio.pdf" />
+  </ItemGroup>
+</Project>

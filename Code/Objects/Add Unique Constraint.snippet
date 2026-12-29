@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Add Unique Constraint</Title>
+			<Shortcut>auc</Shortcut>
+			<Description>Adds a unique constraint to a table.</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>Expansion</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>Tablename</ID>
+					<ToolTip>Name of the table</ToolTip>
+					<Default>TableX</Default>
+				</Literal>
+				<Literal>
+					<ID>UniqueColumns</ID>
+					<ToolTip>Commaseparated string with unique columns</ToolTip>
+					<Default>ColumnX,ColumnY</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[IF NOT EXISTS
+(
+	SELECT
+		1
+	FROM
+		INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+	WHERE
+		TABLE_NAME = '$Tablename$'
+		AND CONSTRAINT_NAME = 'UQ_$Tablename$_$UniqueColumns$'
+
+)
+	ALTER TABLE [$Tablename$] ADD CONSTRAINT [UQ_$Tablename$_$UniqueColumns$] UNIQUE ($UniqueColumns$);
+GO]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

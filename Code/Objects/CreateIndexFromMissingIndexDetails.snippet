@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Create Index From Missing Index deatils</Title>
+			<Shortcut>CIMID</Shortcut>
+			<Description>Generate a Create index statement from executionplan (Missing index details).</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>Expansion</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[DECLARE
+	@MissingIndexScript NVARCHAR(MAX) = '/*
+Missing Index Details from SQLQuery4.sql - nefsqlwebapp01.database.windows.net.Nefab_3P_Trace_Test (admmiut@nefabgroup.onmicrosoft.com (140))
+The Query Processor estimates that implementing the following index could improve the query cost by 49.9116%.
+*/
+
+/*
+USE [Nefab_3P_Trace_Test]
+GO
+CREATE NONCLUSTERED INDEX [<Name of Missing Index, sysname,>]
+ON [dbo].[ItemEvent] ([ProjectId],[WarehouseId],[Status])
+INCLUDE ([Created],[ItemId],[ItemTypeId])
+GO
+*/
+'
+
+	, @TableName SYSNAME
+	, @SchemaName SYSNAME
+	, @IndexName SYSNAME
+	, @KeyCols NVARCHAR(1024)
+	, @Space INT = 3
+
+SET
+	@MissingIndexScript = SUBSTRING(@MissingIndexScript, CHARINDEX('GO', @MissingIndexScript) + 4, 10000)
+SET
+	@MissingIndexScript = LEFT(@MissingIndexScript, CHARINDEX('GO', @MissingIndexScript) - 3)
+SET @MissingIndexScript = REPLACE(@MissingIndexScript, CHAR(13), '')
+
+DROP TABLE IF EXISTS #ScriptRows
+CREATE TABLE #ScriptRows
+(
+	ScriptRow NVARCHAR(1024)
+	, RowId INT IDENTITY(1, 1)
+)
+INSERT INTO #ScriptRows
+(ScriptRow)
+SELECT
+	[value]
+FROM
+	string_split(@MissingIndexScript, CHAR(10))
+
+DROP TABLE IF EXISTS #Parts
+CREATE TABLE #Parts
+(
+	ScriptRow NVARCHAR(1024)
+	, RowId INT IDENTITY(1, 1)
+)
+DROP TABLE IF EXISTS #Include
+CREATE TABLE #Include
+(
+	ScriptRow NVARCHAR(1024)
+	, RowId INT IDENTITY(1, 1)
+)
+INSERT INTO #Parts
+(ScriptRow)
+SELECT
+	[value]
+FROM
+	string_split((SELECT ScriptRow FROM #ScriptRows WHERE RowId = 2), '[')
+WHERE
+	[value] NOT IN('ON ')
+INSERT INTO #Include
+(ScriptRow)
+SELECT
+	[value]
+FROM
+	string_split((SELECT ScriptRow FROM #ScriptRows WHERE RowId = 3), '[')
+WHERE
+	[value] NOT IN('INCLUDE (')
+
+UPDATE #Parts
+SET
+	ScriptRow = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ScriptRow, CHAR(32), ''), '](', ''), '],', ''), '])', ''), '].', '')
+UPDATE #Include
+SET
+	ScriptRow = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ScriptRow, CHAR(32), ''), '](', ''), '],', ''), '])', ''), '].', '')
+
+SELECT @SchemaName = ScriptRow FROM #Parts WHERE RowId = 1
+SELECT @TableName = ScriptRow FROM #Parts WHERE RowId = 2
+SET @IndexName = 'IX_' + (SELECT ScriptRow FROM #Parts WHERE RowId = 2)
++ '_' + (SELECT STRING_AGG(ScriptRow, '_') FROM #Parts WHERE RowId > 2)
+
+SET @KeyCols = '(' + (SELECT STRING_AGG(ScriptRow, ', ') FROM #Parts WHERE RowId > 2) + ')'
+
+SELECT
+	10 As Srt
+	, 'DROP INDEX IF EXISTS ' + QUOTENAME(@SchemaName) + '.' + QUOTENAME(@TableName) + '.' + QUOTENAME(@IndexName) AS Code
+UNION
+SELECT
+	20
+	, 'GO'
+UNION
+SELECT
+	30
+	, 'CREATE INDEX ' + QUOTENAME(@IndexName)
+UNION
+SELECT
+	40
+	, 'ON ' + QUOTENAME(@SchemaName) + '.' + QUOTENAME(@TableName)
+UNION
+SELECT
+	50
+	, '('
+UNION
+	SELECT
+		50 + RowId
+		, SPACE(@Space) + IIF(RowId = 3, '', ', ') + QUOTENAME(ScriptRow)
+	FROM
+		#Parts
+	WHERE
+		RowId > 2
+UNION
+SELECT
+	999
+	, ')'
+UNION
+SELECT TOP(1)
+	1000
+	, 'INCLUDE'
+	FROM
+		#Include
+UNION
+SELECT
+	1001
+	, '('
+UNION
+	SELECT
+		1001 + RowId
+		, SPACE(@Space) + IIF(RowId = 1, '', ', ') + QUOTENAME(ScriptRow)
+	FROM
+		#Include
+UNION
+SELECT
+	2000
+	, ')'
+	FROM
+		#Include
+
+SELECT
+	*
+from sys.dm_db_missing_index_details
+WHERE
+	index_handle = 1000
+
+SELECT
+	*
+FROM
+	sys.dm_db_missing_index_columns(66294)
+
+SELECT
+	*
+FROM
+	sys.dm_db_missing_index_group_stats
+WHERE
+	group_handle = 1001
+
+
+SELECT
+	*
+FROM
+	sys.dm_db_missing_index_groups
+	Where index_group_handle = 1001
+
+SELECT
+	*
+FROM
+	sys.dm_db_missing_index_group_stats_query
+WHERE
+	group_handle = 66294]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

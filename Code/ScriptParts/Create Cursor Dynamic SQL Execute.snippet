@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>  
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">  
+<_locDefinition xmlns="urn:locstudio">  
+    <_locDefault _loc="locNone" />  
+    <_locTag _loc="locData">Title</_locTag>  
+    <_locTag _loc="locData">Description</_locTag>  
+    <_locTag _loc="locData">Micael Uthas (uthas.com)</_locTag>  
+    <_locTag _loc="locData">ToolTip</_locTag>  
+   <_locTag _loc="locData">Default</_locTag>  
+</_locDefinition>  
+<CodeSnippet Format="1.0.0">  
+<Header>  
+<Title>Create Cursor Dynamic</Title>  
+                        <Shortcut>cur</Shortcut>  
+<Description>Generates a cursor script for genarting Dynamic SQL</Description>  
+<Author>Micael Uthas</Author>  
+<SnippetTypes>  
+                                <SnippetType>SurroundsWith</SnippetType>  
+</SnippetTypes>  
+</Header>  
+<Snippet>  
+<Code Language="SQL">
+  <![CDATA[
+SET NOCOUNT ON
+
+DECLARE
+	@SqlStmnt NVARCHAR(MAX)
+	, @Execute BIT = 0
+
+DROP TABLE IF EXISTS #SqlStmnts
+CREATE TABLE #SqlStmnts
+(
+	SqlStmnt NVARCHAR(1000)
+	, RowId BIGINT IDENTITY(1, 1)
+)
+
+
+INSERT #SqlStmnts(SqlStmnt)
+VALUES('DROP TABLE IF EXISTS #Result')
+INSERT #SqlStmnts(SqlStmnt)
+VALUES('CREATE TABLE #Result(CodeLine NVARCHAR(1000), RowId BIGINT IDENTITY(1, 1))')
+
+DECLARE crs_Generic CURSOR LOCAL STATIC FORWARD_ONLY FOR
+SELECT
+	'INSERT INTO #Result(CodeLine) EXEC sp_helptext ' + QUOTENAME(SPECIFIC_NAME) + ';'
+FROM
+	INFORMATION_SCHEMA.ROUTINES
+Order by
+	SPECIFIC_NAME
+OPEN crs_Generic
+WHILE 1 = 1
+BEGIN
+	FETCH NEXT FROM crs_Generic INTO
+	@SqlStmnt
+	IF @@FETCH_STATUS<>0 BREAK
+
+	INSERT #SqlStmnts(SqlStmnt)
+	VALUES(@SqlStmnt)
+END
+CLOSE crs_Generic DEALLOCATE crs_Generic
+
+INSERT #SqlStmnts(SqlStmnt)
+VALUES('SELECT * FROM #Result ORDER BY RowId')
+
+
+IF(ISNULL(@Execute, 0) = 0)
+BEGIN
+	SELECT * FROM #SqlStmnts
+END ELSE
+BEGIN
+	SET @SqlStmnt = ''
+
+	SELECT
+		@SqlStmnt = @SqlStmnt + CASE @SqlStmnt WHEN '' THEN '' ELSE CHAR(10) END + SqlStmnt
+	FROM
+		#SqlStmnts
+
+	EXEC sp_executesql
+		@SqlStmnt =  @SqlStmnt
+END
+
+
+Go
+
+]]>  
+</Code>  
+</Snippet>  
+</CodeSnippet>  
+</CodeSnippets>  

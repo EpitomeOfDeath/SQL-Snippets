@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>QueryProgress</Title>
+			<Shortcut>qprg</Shortcut>
+			<Description>GetOperator progress for a query on a specific SPID</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[/*
+	Use sp_who2 to find the spid to monitor, enter the spid to @SessionId
+*/
+
+DECLARE
+	@SessionId INT = 0 /*Change to the SPID to monitor*/
+
+SELECT   
+       @SessionId As SessionId
+	   , node_id
+       , physical_operator_name 
+       , SUM(row_count) row_count 
+       , SUM(estimate_row_count) AS estimate_row_count
+       , CAST(SUM(row_count) * 100 AS FLOAT)/SUM(estimate_row_count)  AS estimate_percent_complete
+FROM
+	sys.dm_exec_query_profiles   
+WHERE
+	session_id = @SessionId  
+GROUP BY
+	node_id
+	, physical_operator_name  
+ORDER BY
+	node_id DESC;
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

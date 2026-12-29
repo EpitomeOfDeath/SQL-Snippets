@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>DbUsersAndRoles</Title>
+			<Shortcut>duar</Shortcut>
+			<Description>View users and their roles</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>SomeLit</ID>
+					<ToolTip>Add a litteral to replace stuff in code</ToolTip>
+					<Default>avalue</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[
+SELECT
+    db_name() As Db
+    , dp.name AS UserName
+    , dp.type_desc AS UserType
+    , STRING_AGG(rp.name, ', ') AS Roles
+FROM
+    sys.database_principals dp
+LEFT JOIN
+    sys.database_role_members drm
+        ON dp.principal_id = drm.member_principal_id
+LEFT JOIN
+    sys.database_principals rp
+        ON drm.role_principal_id = rp.principal_id
+WHERE
+    1 = (SELECT 1)
+    AND dp.name NOT LIKE '##%'
+    AND dp.name NOT LIKE 'db_%'
+    AND dp.name NOT IN('guest','INFORMATION_SCHEMA','public','sys')
+GROUP BY
+    dp.name
+    , dp.type_desc
+ORDER BY
+    dp.name;]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>FindObjects</Title>
+			<Shortcut>FOBC</Shortcut>
+			<Description>Find objects by scanning code</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[/*
+	Finds:
+	Objects(Stored Procedures, User Defined functions, Views, Triggers) with the searched text in it´s code.
+
+	Returns:
+		Object Type
+		Object Name
+		Object Id
+		Object Creation date
+		Object Modification date
+		n chars from hit on SearchString1(compressed)
+		n chars from hit on SearchString2(compressed)
+
+	Author:Micael Uthas (uthas.com)
+*/
+DECLARE
+@SearchString1 NVARCHAR(255) = ''				/*String to find*/
+, @SearchString2 NVARCHAR(255) = ''				/*Alternative string to find*/
+, @ExcludeString NVARCHAR(255) = ''				/*Exclude objects containing any of this*/
+, @ExcludeObjectNames NVARCHAR(MAX) = ''		/*Exclude these objects*/
+, @ExcludeNameContaining NVARCHAR(1024) = ''	/*Exclude objects where the name contains this*/
+, @ExcludeObjectTypes NVARCHAR(512) = ''		/*Exclude these object types*/
+, @ObjectNameStartsWith NVARCHAR(512) = ''		/*Only find objects that starts with this*/
+, @HardCompareOnBothStrings BIT = 0				/*If using both searchstrings, 1 = both strings must exist*/
+, @NumOfCharsToView INT = 100					/*Number of chars to the right to view in result*/
+, @PreNumOfCharsToView INT = 50					/*Number of chars to the left to view in result*/
+, @FindLastExecutionDateFromPlan BIT = 0		/*Get last execution time from Plan OBS timeconsuming*/
+
+IF @SearchString1 IS NULL SET @SearchString1 = CONVERT(VARCHAR(38), NEWID())
+
+DECLARE
+	@SqlStmnt NVARCHAR(max)
+	, @Parameters NVARCHAR(255) = '@SearchString1 NVARCHAR(255)
+	, @SearchString2 NVARCHAR(255)
+	, @ExcludeString NVARCHAR(255)
+	, @ExcludeObjectNames NVARCHAR(max)
+	, @ExcludeNameContaining NVARCHAR(1024)
+	, @ExcludeObjectTypes NVARCHAR(512)'
+	, @dfn CHAR(2) =  CHAR(39) + CHAR(39)
+	, @DefinitionReplaceStatement nVarchar(1024)
+	
+	SET @DefinitionReplaceStatement = 'REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(m.definition, CHAR(10), ''''), CHAR(13), ''''), CHAR(9), ''''), CHAR(32), ''''), ''['', ''''), '']'', '''')'
+	SET @SearchString1 = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@SearchString1, CHAR(10), ''), CHAR(13), ''), CHAR(9), ''), CHAR(32), ''), '[', ''), ']', '')
+	SET @SearchString2 = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@SearchString2, CHAR(10), ''), CHAR(13), ''), CHAR(9), ''), CHAR(32), ''), '[', ''), ']', '')
+
+DROP TABLE IF EXISTS #Res
+CREATE TABLE #Res
+(
+	[Type] NVARCHAR(10)
+	, [Name] SYSNAME
+	, [object_id] INT
+	, create_date DATETIME
+	, modify_date DATETIME
+	, last_execution_time DATETIME
+	, FirstHitCodePart1 NVARCHAR(100)
+	, FirstHitCodePart2 NVARCHAR(100)
+)
+
+IF(ISNULL(@NumOfCharsToView, 100) != 100)
+BEGIN
+	SET @SqlStmnt = 'ALTER TABLE #Res ALTER COLUMN FirstHitCodePart1 NVARCHAR(' + CONVERT(VARCHAR, @NumOfCharsToView) + ') NULL'
+	EXEC sp_executesql
+		@SqlStmnt = @SqlStmnt
+
+	SET @SqlStmnt = 'ALTER TABLE #Res ALTER COLUMN FirstHitCodePart2 NVARCHAR(' + CONVERT(VARCHAR, @NumOfCharsToView) + ') NULL'
+	EXEC sp_executesql
+		@SqlStmnt = @SqlStmnt
+END;
+
+SET @SqlStmnt = '
+SELECT
+	[type]
+	, [name]
+	, [object_id]
+	, [create_date]
+	, [modify_date]
+	, [last_execution_time]
+	, IIF(HitPosOnSearchString1 > 0, FIRSTHIT_SearchString1, NULL) AS FirstHitCodePart1
+	, IIF(HitPosOnSearchString2 > 0, FIRSTHIT_SearchString2, NULL)  AS FirstHitCodePart2
+FROM(
+	SELECT
+	o.type
+	, o.name
+	, o.object_id
+	, o.create_date
+	, o.modify_date
+	, COALESCE(ps.last_execution_time, fns.last_execution_time) AS last_execution_time
+	, SUBSTRING(
+			' + @DefinitionReplaceStatement + '
+			, CHARINDEX(@SearchString1, ' + @DefinitionReplaceStatement + ')' + IIF(ISNULL(@PreNumOfCharsToView, 0) > 0, ' - ' + CONVERT(VARCHAR, ISNULL(@PreNumOfCharsToView, 0)), '') + '
+			, ' + CONVERT(VARCHAR, ISNULL(@NumOfCharsToView, 100)) + '
+		) AS FIRSTHIT_SearchString1
+	, CHARINDEX(@SearchString1, ' + @DefinitionReplaceStatement + ') AS HitPosOnSearchString1
+	, IIF(@SearchString2 IS NULL OR @SearchString2 = '''', NULL, SUBSTRING(
+			' + @DefinitionReplaceStatement + '
+			, CHARINDEX(@SearchString2, ' + @DefinitionReplaceStatement + ')' + IIF(ISNULL(@PreNumOfCharsToView, 0) > 0, ' - ' + CONVERT(VARCHAR, ISNULL(@PreNumOfCharsToView, 0)), '') + '
+			, ' + CONVERT(VARCHAR, ISNULL(@NumOfCharsToView, 100)) + '
+		)) AS FIRSTHIT_SearchString2
+	, IIF(@SearchString2 IS NULL OR @SearchString2 = '''', NULL, CHARINDEX(@SearchString2, ' + @DefinitionReplaceStatement + ')) AS HitPosOnSearchString2'
+
+SET @SqlStmnt = @SqlStmnt + '
+FROM
+	sys.sql_modules m
+INNER JOIN
+	sys.objects o
+		ON o.object_id = m.object_id
+LEFT JOIN
+	sys.dm_exec_procedure_stats ps
+		ON ps.object_id = o.object_id
+LEFT JOIN
+	sys.dm_exec_function_stats fns
+		ON fns.Object_Id = o.Object_Id
+WHERE 1 = (SELECT 1)'
+
+IF(NULLIF(@ObjectNameStartsWith, '') IS NOT NULL)
+	SET @SqlStmnt = @SqlStmnt
+	+ CHAR(10) + '	AND LEFT(o.name, ' + CONVERT(VARCHAR, LEN(@ObjectNameStartsWith)) + ') = ' + CHAR(39) + @ObjectNameStartsWith  + CHAR(39)
+
+IF(ISNULL(@ExcludeObjectNames, '') != '')
+	SET @SqlStmnt = @SqlStmnt
+	+ CHAR(10) + '	AND NOT EXISTS(SELECT 1 FROM string_split(@ExcludeObjectNames, '','') WHERE [Value] = o.name)'
+
+IF(ISNULL(@ExcludeObjectTypes, '') != '')
+	SET @SqlStmnt = @SqlStmnt
+	+ CHAR(10) + '	AND NOT EXISTS(SELECT 1 FROM string_split(@ExcludeObjectTypes, '','') WHERE [Value] = o.type)'
+
+IF(ISNULL(@ExcludeNameContaining, '') != '')
+	SET @SqlStmnt = @SqlStmnt
+	+ CHAR(10) + '	AND RIGHT(o.Name, CONVERT(VARCHAR, LEN(@ExcludeNameContaining))) != @ExcludeNameContaining'
+	
+SET @SqlStmnt = @SqlStmnt + ' AND ' + @DefinitionReplaceStatement + ' LIKE ' + CHAR(39) +  '%' + CHAR(39) + ' + @SearchString1 + ' + CHAR(39) + '%'  + CHAR(39)
+
+IF(NULLIF(@SearchString2, '') IS NOT NULL)
+	SET @SqlStmnt = @SqlStmnt
+	+ CHAR(10) + '	' + IIF(@HardCompareOnBothStrings = 1, 'AND', 'OR') + ' ' + @DefinitionReplaceStatement + ' LIKE ' + CHAR(39) +  '%' + CHAR(39) + ' + @SearchString2 + ' + CHAR(39) + '%'  + CHAR(39)
+
+IF(NULLIF(@ExcludeString, '') IS NOT NULL)
+	SET @SqlStmnt = @SqlStmnt
+	+ CHAR(10) + (SELECT STRING_AGG('AND ' + ' ' + @DefinitionReplaceStatement + ' NOT LIKE ''%' + [Value] + '%''', CHAR(10))
+	FROM
+		string_split(@ExcludeString, ','))
+
+SET @SqlStmnt = @SqlStmnt
++ CHAR(10) + '
+) s
+ORDER BY
+	s.name'
+
+	PRINT @SqlStmnt
+
+	INSERT INTO #Res
+	(
+		[Type]
+		, [Name]
+		, [object_id]
+		, create_date
+		, modify_date
+		, last_execution_time
+		, FirstHitCodePart1
+		, FirstHitCodePart2
+	)
+	EXEC Sp_ExecuteSql
+		@SqlStmnt
+		, @Parameters
+		, @SearchString1
+		, @SearchString2
+		, @ExcludeString
+		, @ExcludeObjectNames
+		, @ExcludeNameContaining
+		, @ExcludeObjectTypes
+
+	IF(ISNULL(@FindLastExecutionDateFromPlan, 0) = 1)
+		UPDATE #Res
+		SET
+			last_execution_time =
+			(
+				SELECT   
+					MAX(s.last_execution_time) As last_execution_time
+				FROM 
+					sys.dm_exec_query_stats s  
+				CROSS APPLY
+					sys.dm_exec_sql_text( s.sql_handle ) t  
+				WHERE
+					CHARINDEX(#Res.[Name], t.text) > 0
+			)
+		WHERE
+			last_execution_time IS NULL
+
+SELECT
+	*
+FROM
+	#Res
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

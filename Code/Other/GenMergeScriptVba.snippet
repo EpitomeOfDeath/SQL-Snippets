@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>GenMergeVBS</Title>
+			<Shortcut>gmvbs</Shortcut>
+			<Description>Generates a Merge VBS script to merge SQL files</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[
+Call AppendSQLFilesToMasterFile
+
+Sub AppendSQLFilesToMasterFile()
+    Dim directoryString, directories, directory, sqlFile, fileContents, masterFile,basePath
+    Dim savetopath, fso, filedata, baseFolder
+
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    basePath = fso.GetParentFolderName(wscript.ScriptFullName)
+
+    Set baseFolder = fso.GetFolder(basePath)
+
+    savetopath = fso.BuildPath(basePath, "MergedScript.sql")
+    if fso.FileExists(savetopath) then
+        fso.DeleteFile(savetopath)
+    end if
+
+    If fso.FolderExists(baseFolder) Then        
+        For Each sqlFile In GetSQLFilesInDirectory(baseFolder)
+            fileContents = ReadFileContents(sqlFile)
+                
+            filedata = filedata & fileContents & vbCrLf & "GO" & vbCrLf
+                
+        Next
+    Else
+        WScript.Echo "Directory not found: " & baseFolder
+    End If
+
+    SaveStringToFile filedata, savetopath
+
+    WScript.Echo "Installation script file(" + savetopath + ") was created!"
+End Sub
+
+Function GetSQLFilesInDirectory(directory)
+    Dim fso, folder, file, sqlFiles
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    Set folder = fso.GetFolder(directory)
+    Set sqlFiles = CreateObject("Scripting.Dictionary")
+
+    For Each file In folder.Files
+        If LCase(fso.GetExtensionName(file.Path)) = "sql" And LCase(file.Name) <> "template.sql" Then
+            sqlFiles.Add fso.BuildPath(directory, file.Name), fso.BuildPath(directory, file.Path)
+        End If
+    Next
+
+    Set GetSQLFilesInDirectory = sqlFiles
+End Function
+
+Function ReadFileContents(filePath)
+    Dim fso, dta
+
+    Set fso = CreateObject("Scripting.FileSystemObject")
+
+    Set f = fso.OpenTextFile(filePath, 1, False, -2)
+    dta = f.ReadAll
+    f.Close
+    
+    ReadFileContents = dta
+End Function
+
+Sub SaveStringToFile(content, filePath)
+   Dim fso, objFile
+
+   Set fso = CreateObject("Scripting.FileSystemObject")
+   Set objFile = fso.CreateTextFile(filePath, True, -1)
+   objFile.Write(content)
+   objFile.Close
+End Sub
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

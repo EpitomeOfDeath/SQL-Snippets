@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Add Index To Table</Title>
+			<Shortcut>aitt</Shortcut>
+			<Description>Adds an index to a table.</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>Expansion</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>Schema</ID>
+					<ToolTip>Schema (Default dbo)</ToolTip>
+					<Default>dbo</Default>
+				</Literal>
+				<Literal>
+					<ID>TableName</ID>
+					<ToolTip>Tablename for the index</ToolTip>
+					<Default>SomeTable</Default>
+				</Literal>
+				<Literal>
+					<ID>IndexName</ID>
+					<ToolTip>Index Name</ToolTip>
+					<Default>IX_SomeTable_ColumnList</Default>
+				</Literal>
+				<Literal>
+					<ID>ColumnList</ID>
+					<ToolTip>Key columns commaseparated</ToolTip>
+					<Default>col1,col2</Default>
+				</Literal>
+				<Literal>
+					<ID>IncludeList</ID>
+					<ToolTip>Include column list</ToolTip>
+					<Default>col3,col4</Default>
+				</Literal>
+				<Literal>
+					<ID>DropExisting</ID>
+					<ToolTip>Drop index if it exists (ON/OFF)</ToolTip>
+					<Default>OFF</Default>
+				</Literal>
+				<Literal>
+					<ID>Online</ID>
+					<ToolTip>Avoid locking when index is created(ON/OFF)</ToolTip>
+					<Default>OFF</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[
+SET ANSI_PADDING ON;
+GO				
+CREATE INDEX [$IndexName$]
+ON [$Schema$].[$TableName$]
+(
+	$ColumnList$
+)
+INCLUDE
+(
+	$IncludeList$
+)
+WITH (DROP_EXISTING = $DropExisting$, ONLINE = $Online$) ON [PRIMARY];
+GO]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

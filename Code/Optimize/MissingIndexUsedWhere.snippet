@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>MissingIndexUsedWhere</Title>
+			<Shortcut>miuw</Shortcut>
+			<Description>Analyses missing index request to find where the Key and include columns are used</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+				<Literal>
+					<ID>SomeLit</ID>
+					<ToolTip>Add a litteral to replace stuff in code</ToolTip>
+					<Default>avalue</Default>
+				</Literal>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[DECLARE
+    @TableName SYSNAME = 'ItemEvent',
+    @KeyColumns NVARCHAR(1024) = '[WarehouseId],[Type],[Created]',
+    @IncludeColumns NVARCHAR(1024) = '[ItemId],[ItemTypeId],[ProjectId],[Status]',
+    @AllColumns NVARCHAR(2048);
+
+SET @AllColumns = @KeyColumns + ISNULL(',' + NULLIF(TRIM(@IncludeColumns), ''), '')
+
+DROP TABLE IF EXISTS #AllColumns;
+
+SELECT LTRIM(RTRIM(value)) AS Col
+INTO #AllColumns
+FROM STRING_SPLIT(@AllColumns, ',')
+WHERE LTRIM(RTRIM(value)) <> '';
+
+WITH dta AS (
+    SELECT
+        OBJECT_NAME(id.object_id) AS TABLE_NAME,
+        -- normalize and concatenate equality/inequality/included columns without extra commas/spaces
+        REPLACE(COALESCE(id.equality_columns, ''), CHAR(32), '')
+        + CASE WHEN id.inequality_columns IS NULL OR LTRIM(RTRIM(id.inequality_columns)) = '' THEN '' ELSE
+            ',' + REPLACE(id.inequality_columns, CHAR(32), '') END
+        + CASE WHEN id.included_columns IS NULL OR LTRIM(RTRIM(id.included_columns)) = '' THEN '' ELSE
+            ',' + REPLACE(id.included_columns, CHAR(32), '') END
+        AS all_columns,
+        REPLACE(COALESCE(id.equality_columns, ''), CHAR(32), '') AS equality_columns,
+        REPLACE(id.inequality_columns, CHAR(32), '') AS inequality_columns,
+        REPLACE(id.included_columns,   CHAR(32), '') AS included_columns,
+        igq.last_sql_handle,
+        igq.last_user_seek,
+        id.index_handle,
+        igq.user_seeks,
+        igq.user_scans
+    FROM sys.dm_db_missing_index_groups ig
+    INNER JOIN sys.dm_db_missing_index_details id
+        ON id.index_handle = ig.index_handle
+    INNER JOIN sys.dm_db_missing_index_group_stats_query igq
+        ON igq.group_handle = ig.index_group_handle
+    WHERE id.object_id = OBJECT_ID(@TableName)
+)
+SELECT
+    o.*
+    , OBJECT_NAME(m.object_id) AS ObjectName
+FROM
+(
+SELECT DISTINCT
+    dta.*,
+    CHECKSUM(st.[text]) As chkS
+FROM dta
+CROSS APPLY sys.dm_exec_sql_text(dta.last_sql_handle) st
+WHERE
+    NOT EXISTS (
+        SELECT 1
+        FROM STRING_SPLIT(dta.all_columns, ',') x
+        WHERE LTRIM(RTRIM(x.value)) <> ''
+          AND NOT EXISTS (
+              SELECT 1
+              FROM #AllColumns k
+              WHERE LTRIM(RTRIM(k.Col)) = LTRIM(RTRIM(x.value))
+          )
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM #AllColumns k
+        WHERE LTRIM(RTRIM(k.Col)) <> ''
+          AND NOT EXISTS (
+              SELECT 1
+              FROM STRING_SPLIT(dta.all_columns, ',') x
+              WHERE LTRIM(RTRIM(x.value)) = LTRIM(RTRIM(k.Col))
+          )
+    )
+    AND (
+        SELECT COUNT(*) FROM STRING_SPLIT(dta.all_columns, ',') x WHERE LTRIM(RTRIM(x.value)) <> ''
+    ) = (
+        SELECT COUNT(*) FROM #AllColumns k WHERE LTRIM(RTRIM(k.Col)) <> ''
+    )
+) o
+INNER JOIN
+    sys.sql_modules m
+        ON CHECKSUM(m.definition) = o.chkS;]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

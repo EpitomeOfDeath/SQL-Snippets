@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>SelectListCount</Title>
+			<Shortcut>slc</Shortcut>
+			<Description>Get code objects and their select lists columncount within them</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[/*
+------------------------------------------------------------------------------------------------------
+Description: Get a list of objects (Stored procedures, User defined functions, Triggers) and thier SELECT statements column list
+Created by: Michael Uthas(uthas.com)
+  
+Changes
+Who     When        What
+------------------------------------------------------------------------------------------------------
+*/
+
+DECLARE
+	@ObjectNameStartsWith NVARCHAR(512) = ''		/*Only find objects that starts with this*/
+	, @MinNoCols INT					= NULL		/*Minimum nuber of colums in the SELECT list*/
+
+SELECT
+	*
+FROM
+(
+	SELECT
+		*
+		, (SELECT COUNT(1) FROM string_split(SELECTStmt, ',')) As colscount
+	FROM
+	(
+		SELECT
+			obj
+			, LEFT(CondStmt, CHARINDEX('FROM', CondStmt)) As SELECTStmt
+			, Stmt
+		FROM
+		(
+			SELECT
+				o.[name] As Obj
+				, SUBSTRING(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(SUBSTRING(Definition, CHARINDEX('SELECT', Definition), 4000), CHAR(10), ''), CHAR(13), ''), CHAR(9), ''), CHAR(32), ''), '[', ''), ']', ''), 7, 4000) As CondStmt
+				, SUBSTRING(Definition, CHARINDEX('SELECT', Definition), 4000) As Stmt
+			FROM
+				sys.sql_modules m
+			INNER JOIn sys.objects o
+				ON o.object_id = m.object_id
+			WHERE
+				(NULLIF(@ObjectNameStartsWith, '') IS NULL OR o.name LIKE @ObjectNameStartsWith + '%')
+				AND CHARINDEX('SELECT', Definition) > 0
+				AND o.[type] != 'V'
+		
+		) dta
+		WHERE 
+			LEFT(CondStmt, 1) != '@'
+	) dta2
+) dta3
+WHERE
+	colscount >= ISNULL(@MinNoCols, 0)
+ORDER BY
+	colscount DESC
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

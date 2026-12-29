@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Index analyze</Title>
+			<Shortcut>ixan</Shortcut>
+			<Description>List index usage</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+				<!--<SnippetType>Expansion</SnippetType>-->
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Declarations>
+			</Declarations>
+			<Code Language="SQL">
+				<![CDATA[
+
+/*
+All zero values mean that the table is not used, or the SQL Server service restarted recently.
+An index with zero or small number of seeks, scans or lookups and large number of updates is a useless index and should be removed, after verifying with the system owner, as the main purpose of adding the index is speeding up the read operations.
+An index that is scanned heavily with zero or small number of seeks means that the index is badly used and should be replaced with more optimal one.
+An index with large number of Lookups means that we need to optimize the index by adding the frequently looked up columns to the existing index non-key columns using the INCLUDE clause.
+A table with a very large number of Scans indicates that SELECT * queries are heavily used, retrieving more columns than what is required, or the index statistics should be updated.
+A Clustered index with large number of Scans means that a new Non-clustered index should be created to cover a non-covered query.
+Dates with NULL values mean that this action has not occurred yet.
+Large scans are OK in small tables.
+
+*/
+Declare
+@TableNames sysname = ''				/*Enter tablenames to investigate*/
+, @TableAlias Varchar(255) = NULL		/*Enter a table alias for the columns*/
+, @IndexNames sysname = ''			/*Enter indexes to investigate*/
+, @IndexUsageDropThreshold Int = 100	/*Enter a value (Sum of SEEK, SCAN, LOOCKUP) for when a DROP INDEX statement shuold be created*/
+, @ShowPrimaryKeyIndex BIT = NULL		/*1 = Include the Primary Key Clustered index in the result*/
+, @IncludeColsMaxCount int = NULL		/*Only show indexes that have at least this many included columns*/
+, @ExtendAnalysis BIT = 0			/*1 = Get information on usage from querystore*/
+
+IF @TableAlias  = '' SET @TableAlias = NULL
+
+DROP TABLE IF EXISTS #Tables
+CREATE TABLE #Tables
+(
+	TableName sysname
+)
+
+IF(ISNULL(@TableNames, '') != '')
+BEGIN
+	INSERT INTO #Tables
+	SELECT
+		[value]
+	FROM
+		string_split(@TableNames, ',')
+END ELSE
+BEGIN
+	INSERT INTO #Tables
+	SELECT DISTINCT
+		OBJECT_NAME(ix.object_id)
+	FROM
+		sys.indexes ix
+	--INNER JOIN
+	--	#Tables t
+	--		ON t.TableName = OBJECT_NAME(IX.OBJECT_ID)
+	WHERE
+		OBJECTPROPERTY(IX.OBJECT_ID,'IsUserTable') = 1
+		AND (@ShowPrimaryKeyIndex = 1 OR ix.index_id > 1)
+END
+
+DROP TABLE IF EXISTS #Indexes
+CREATE TABLE #Indexes
+(
+	IndexName sysname
+)
+
+IF(ISNULL(@IndexNames, '') != '')
+	INSERT INTO #Indexes
+	SELECT
+		[value]
+	FROM
+		string_split(@IndexNames, ',')
+ELSE
+	INSERT INTO #Indexes
+	SELECT
+		ix.[name]
+	FROM
+		sys.indexes ix
+	INNER JOIN
+		#Tables t
+			ON t.TableName = OBJECT_NAME(IX.OBJECT_ID)
+	WHERE
+		OBJECTPROPERTY(IX.OBJECT_ID,'IsUserTable') = 1
+		AND (@ShowPrimaryKeyIndex = 1 OR ix.index_id > 1)
+
+DROP TABLE IF EXISTS #IxInfo
+CREATE TABLE #IxInfo
+(
+	TABLE_NAME SYSNAME
+	, INDEX_NAME SYSNAME
+	, INDEX_TYPE SYSNAME
+	, INDEX_SIZE INT
+	, Page_Count INT
+	, LastSeek DATETIME
+	, LastScan DATETIME
+	, LastLookup DATETIME
+	, LastUpdate DATETIME
+	, NumOfSeeks INT NULL DEFAULT(0)
+	, NumOfScans INT NULL DEFAULT(0)
+	, NumOfLookups INT NULL DEFAULT(0)
+	, NumOfInserts INT NULL DEFAULT(0)
+	, NumOfUpdates INT NULL DEFAULT(0)
+	, NumOfDeletes INT NULL DEFAULT(0)
+	, KeyCols NVARCHAR(MAX)
+	, IncludeCols NVARCHAR(MAX)
+	, TableId INT
+	, Index_Id INT
+	, SumQuery AS(NumOfSeeks + NumOfScans + NumOfLookups)
+	, SumIUD AS(NumOfInserts + NumOfUpdates + NumOfDeletes)
+	, CountKeyColumns INT
+	, CountInludedColumns INT
+	, IsDisabled BIT
+	, filter_definition NVARCHAR(MAX)
+)
+
+INSERT INTO #IxInfo
+(
+	TABLE_NAME
+	, INDEX_NAME
+	, INDEX_TYPE
+	, TableId
+	, Index_Id
+	, IsDisabled
+)
+SELECT
+	OBJECT_NAME(ix.Object_Id)
+	, ix.[name]
+	, ix.[type]
+	, ix.object_id
+	, ix.index_id
+	, ix.is_disabled
+FROM
+	sys.indexes ix
+INNER JOIN
+	#Tables t
+		ON t.TableName = OBJECT_NAME(IX.OBJECT_ID)
+INNER JOIN
+	#Indexes i
+		ON i.IndexName = ix.[name]
+
+UPDATE
+	#IxInfo
+SET
+	LastSeek = x.LastSeek
+	, LastScan = x.LastScan
+	, LastLookup = x.LastLookup
+	, LastUpdate = x.LastUpdate
+	, NumOfSeeks = x.NumOfSeeks
+	, NumOfScans = x.NumOfScans
+	, NumOfLookups = x.NumOfLookups
+	, NumOfUpdates = x.NumUpdates
+FROM
+	#IxInfo ix
+INNER JOIN
+(
+	SELECT
+		IXUS.last_user_seek AS LastSeek
+		, IXUS.last_user_scan AS LastScan
+		, IXUS.last_user_lookup AS LastLookup
+		, IXUS.last_user_update AS LastUpdate
+		, IXUS.user_seeks AS NumOfSeeks
+		, IXUS.user_scans AS NumOfScans
+		, IXUS.user_lookups AS NumOfLookups
+		, IXUS.user_updates As NumUpdates
+		, ix.index_id
+		, ix.object_id
+	FROM
+		sys.indexes IX
+	INNER JOIN sys.dm_db_index_usage_stats IXUS
+		ON IXUS.index_id = IX.index_id 
+		AND IXUS.OBJECT_ID = IX.OBJECT_ID
+	INNER JOIN sys.dm_db_partition_stats PS
+		ON PS.object_id=IX.object_id
+	INNER JOIN sys.objects O
+		ON O.object_id = IX.object_id
+	WHERE
+		OBJECTPROPERTY(IX.OBJECT_ID,'IsUserTable') = 1
+		AND (@ShowPrimaryKeyIndex = 1 OR IX.is_primary_key = 0)
+) x
+	ON x.object_id = ix.TableId
+	AND x.index_id = ix.index_id
+
+UPDATE
+	#IxInfo
+SET
+	NumOfInserts = x.NumOfInserts
+	, NumOfDeletes = x.NumOfDeletes
+FROM
+	#IxInfo ix
+CROSS APPLY(
+	SELECT
+		IXOS.object_id
+		, IXOS.index_id
+		, IXOS.LEAF_INSERT_COUNT NumOfInserts
+		, IXOS.LEAF_UPDATE_COUNT NumOfupdates
+		, IXOS.LEAF_DELETE_COUNT NumOfDeletes	   
+	FROM
+		SYS.DM_DB_INDEX_OPERATIONAL_STATS (NULL,NULL,NULL,NULL ) IXOS 
+	WHERE
+		IXOS.object_id = ix.TableId
+		AND IXOS.index_id = ix.Index_Id
+) x
+
+UPDATE
+	#IxInfo
+SET
+	INDEX_SIZE = x.IndexSizeKB
+	, Page_Count = x.page_count
+FROM
+	#IxInfo ix
+CROSS APPLY(
+	SELECT
+		PS.object_id
+		, PS.index_id
+		, SUM(PS.[used_page_count]) * 8 IndexSizeKB
+		, SUM(PS.[used_page_count]) As page_count
+	FROM
+		sys.dm_db_partition_stats PS 
+	WHERE
+		PS.object_id = ix.TableId
+		AND PS.index_id = ix.Index_Id
+	GROUP BY
+		PS.object_id
+		, PS.index_id
+) x
+
+UPDATE
+	#IxInfo
+SET KeyCols = kc.Cols
+FROM
+	#IxInfo ix
+INNER JOIN
+(
+	SELECT 
+		o.object_id AS ObjectId
+		, ix.index_id AS IndexId
+		, STRING_AGG((ISNULL(@TableAlias + '.' + Quotename(ck.Name),  Quotename(ck.Name)) + IIF(ic.is_descending_key = 1, ' DESC', '')) , ', ') AS Cols 
+	FROM 
+		sys.index_columns ic
+		INNER JOIN sys.indexes ix
+			ON ix.object_id = ic.object_id 
+			AND ix.index_id = ic.index_id
+		INNER JOIN sys.columns ck 
+			ON ck.object_id = ic.object_id
+			AND ck.column_id = ic.column_id
+			AND ic.is_included_column = 0
+		INNER JOIN sys.objects o
+			ON o.object_id = ic.object_id
+	GROUP BY
+		o.object_id
+		, ix.index_id
+) kc
+	ON kc.ObjectId = ix.TableId
+	AND kc.IndexId = ix.Index_Id
+
+UPDATE
+	#IxInfo
+SET IncludeCols = Ic.Cols
+FROM
+	#IxInfo ix
+INNER JOIN
+(
+	SELECT 
+		o.object_id AS ObjectId
+		, ix.index_id AS IndexId
+		, STRING_AGG((ISNULL(@TableAlias + '.' + Quotename(ck.Name),  Quotename(ck.Name)) + IIF(ic.is_descending_key = 1, ' DESC', '')) , ', ') AS Cols 
+	FROM 
+		sys.index_columns ic
+		INNER JOIN sys.indexes ix
+			ON ix.object_id = ic.object_id 
+			AND ix.index_id = ic.index_id
+		INNER JOIN sys.columns ck
+			ON ck.object_id = ic.object_id
+			AND ck.column_id = ic.column_id
+			AND ic.is_included_column = 1
+		
+		INNER JOIN sys.objects o
+			ON o.object_id = ic.object_id
+	GROUP BY
+		o.object_id
+		, ix.index_id
+) Ic
+	ON Ic.ObjectId = ix.TableId
+	AND Ic.IndexId = ix.Index_Id
+
+UPDATE
+	i
+SET
+	i.filter_definition = Ix.filter_definition
+FROM
+	#IxInfo i
+INNER JOIN
+	sys.indexes ix
+		ON Ix.object_id = i.TableId
+		AND Ix.index_id = ix.Index_Id
+
+UPDATE
+	i
+SET
+	CountKeyColumns = cnt.KeyColsCount
+FROM
+	#IxInfo i
+CROSS APPLY
+(
+	SELECT COUNT(1) As KeyColsCount FROM string_split(i.KeyCols, ',')
+) cnt
+
+UPDATE
+	i
+SET
+	CountInludedColumns = cnt.IncludColsCount
+FROM
+	#IxInfo i
+CROSS APPLY
+(
+	SELECT COUNT(1) As IncludColsCount FROM string_split(i.IncludeCols, ',')
+) cnt
+
+IF(ISNULL(@IncludeColsMaxCount, 0) > 0)
+BEGIN
+	DELETE
+	FROM 
+		#IxInfo
+	WHERE
+		 ISNULL(CountInludedColumns, 0) < @IncludeColsMaxCount
+END
+
+Select
+	inf.Table_Name
+	, (SELECT
+		SUM(st.row_count)
+		FROM
+		   sys.dm_db_partition_stats st
+		WHERE
+			object_name(object_id) = inf.Table_Name
+			AND (index_id < 2)) As RowCnt
+	, inf.Index_Name
+	, KeyCols
+	, IncludeCols
+	, filter_definition
+	, inf.Index_Type
+	, inf.IsDisabled
+
+	, inf.INDEX_SIZE As index_SizeKB
+	, inf.Page_Count
+
+	, inf.LastSeek
+	, inf.LastScan
+	, inf.LastLookup
+	, inf.LastUpdate
+
+	, inf.NumOfSeeks
+	, inf.NumOfScans
+	, inf.NumOfLookups
+
+	, inf.NumOfInserts
+	, inf.NumOfupdates
+	, inf.NumOfDeletes
+
+	, SumQuery
+	, SumIUD
+	, IIF(SumQuery <= @IndexUsageDropThreshold, 'DROP INDEX IF EXISTS ' + QUOTENAME(inf.Table_Name) + '.' + QUOTENAME(inf.Index_Name), '') As DropIndex
+	, 'CREATE INDEX ' + QUOTENAME(inf.Index_Name) + ' ON ' + QUOTENAME(inf.Table_Name) + '(' + inf.KeyCols + ')' + ISNULL(' INCLUDE(' + inf.IncludeCols + ')', '')
+	+ IIF(filter_definition IS NOT NULL, ' WHERE ' + filter_definition, '')
+	, CountInludedColumns
+	, CountKeyColumns
+FROM
+	#IxInfo inf
+ORDER BY
+	SumQuery ASC
+
+IF(ISNULL(@ExtendAnalysis, 0) = 1)
+BEGIN
+	DECLARE
+		@IndexToAnalyse SYSNAME = 'THE_INDEX_TO_ANALYSE'
+		, @SqlStmnt NVARCHAR(MAX)
+	
+	DROP TABLE IF EXISTS #IndexInfoBase
+	CREATE TABLE #IndexInfoBase
+	(
+		Index_Name sysname
+		, [Query] NVARCHAR(MAX)
+		, ObjectName SYSNAME NULL
+		, Plan_Id BIGINT
+		, [sExecutionplan] NVARCHAR(MAX)
+		, [Executionplan] XML
+		, [Executionplan2] XML
+		, last_execution_time DATETIME
+	)
+
+
+	DECLARE crs_IndexAnalyse CURSOR LOCAL STATIC FORWARD_ONLY FOR
+	SELECT
+		Index_Name
+	FROM
+		#IxInfo
+	OPEN crs_IndexAnalyse
+	WHILE 1 = 1
+	BEGIN
+		FETCH NEXT FROM crs_IndexAnalyse INTO
+		@IndexToAnalyse
+		IF @@FETCH_STATUS<>0 BREAK
+
+		INSERT INTO #IndexInfoBase
+		(
+			Index_Name
+			, [Query]
+			, Plan_Id
+			, ObjectName
+			, [sExecutionplan]
+			, [Executionplan2]
+			, last_execution_time
+		)
+		SELECT
+			@IndexToAnalyse
+			, qsqt.query_sql_text AS [Query]
+			, qsp.plan_id
+			, OBJECT_NAME(qsq.object_id) As ObjectName
+			, REPLACE(REPLACE(qsp.query_plan, '[', ''), ']', '')
+			, CONVERT(XML, REPLACE(REPLACE(qsp.query_plan, '[', ''), ']', ''))
+			, qsq.last_execution_time
+		FROM
+			sys.query_store_query AS qsq
+		JOIN sys.query_store_query_text AS qsqt
+			ON qsqt.query_text_id = qsq.query_text_id
+		JOIN sys.query_store_plan AS qsp
+			ON qsp.query_id = qsq.query_id
+		WHERE
+			qsp.query_plan LIKE '%' + @IndexToAnalyse + '%';
+
+		--Remove NS declaration
+		UPDATE #IndexInfoBase
+		SET
+			[Executionplan] = '<ShowPlanXML'
+		+ SUBSTRING([sExecutionplan], CHARINDEX('>', [sExecutionplan]), 10000000);
+
+	END
+	CLOSE crs_IndexAnalyse DEALLOCATE crs_IndexAnalyse
+
+	SET @SqlStmnt = '
+	SELECT
+		Index_Name
+		, [Query]
+		, Plan_Id
+		, ObjectName
+		, [Executionplan2] AS [Executionplan]
+		, [Executionplan] As [ExecutionplanRaw]
+		, last_execution_time
+	FROM
+		#IndexInfoBase
+	WHERE
+		[Executionplan].exist(''//RelOp[@LogicalOp="Index Seek"]//Object[@Index="' + @IndexToAnalyse + '"]'') = 1
+		OR
+		[Executionplan].exist(''//RelOp[@LogicalOp="Index Scan"]//Object[@Index="' + @IndexToAnalyse + '"]'') = 1
+	ORDER BY
+		last_execution_time DESC
+	OPTION(RECOMPILE);'
+
+	EXEC sp_executesql
+		@SqlStmnt = @SqlStmnt;
+END]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>

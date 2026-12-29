@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<CodeSnippets  xmlns="https://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+	<_locDefinition xmlns="urn:locstudio">
+		<_locDefault _loc="locNone" />
+		<_locTag _loc="locData">Title</_locTag>
+		<_locTag _loc="locData">Description</_locTag>
+		<_locTag _loc="locData">Author</_locTag>
+		<_locTag _loc="locData">ToolTip</_locTag>
+		<_locTag _loc="locData">Default</_locTag>
+	</_locDefinition>
+	<CodeSnippet Format="1.0.0">
+		<Header>
+			<Title>Handle Login and user</Title>
+			<Shortcut>clau</Shortcut>
+			<Description>Creates a login and a user</Description>
+			<Author>Micael Uthas (uthas.com)</Author>
+			<SnippetTypes>
+				<SnippetType>SurroundsWith</SnippetType>
+			</SnippetTypes>
+		</Header>
+		<Snippet>
+			<Code Language="SQL">
+				<![CDATA[								
+/*RUN THIS IN App DB, User will be added as a SQL_Login in Master*/
+DECLARE @Password NVARCHAR(64);
+DECLARE @ConnStr    NVARCHAr(2048) = 'Server=tcp:nefsqlwebapp01.database.windows.net,1433;Initial Catalog=#INITCAT;Persist Security Info=False;User ID=#USERNAME;Password=#PASSWORD;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;'
+DECLARE @Length INT = 64;
+
+WITH Characters AS (
+    SELECT CHAR(ASCII('A') + ABS(CHECKSUM(NEWID())) % 26) AS CharValue  -- Uppercase
+    UNION ALL
+    SELECT CHAR(ASCII('a') + ABS(CHECKSUM(NEWID())) % 26)              -- Lowercase
+    UNION ALL
+    SELECT CHAR(ASCII('0') + ABS(CHECKSUM(NEWID())) % 10)              -- Numbers
+    UNION ALL
+    SELECT SUBSTRING('-_.+!(),*', ABS(CHECKSUM(NEWID())) % 10 + 1, 1)  -- Special characters
+),
+PasswordCTE AS (
+    SELECT TOP (@Length)
+        CHAR(
+            CASE ABS(CHECKSUM(NEWID())) % 4
+                WHEN 0 THEN ASCII('A') + ABS(CHECKSUM(NEWID())) % 26  -- Uppercase
+                WHEN 1 THEN ASCII('a') + ABS(CHECKSUM(NEWID())) % 26  -- Lowercase
+                WHEN 2 THEN ASCII('0') + ABS(CHECKSUM(NEWID())) % 10  -- Numbers
+                ELSE ASCII(SUBSTRING('-_.+!(),*', ABS(CHECKSUM(NEWID())) % 10 + 1, 1)) -- Special chars
+            END
+        ) AS CharValue
+    FROM sys.all_objects a
+    CROSS JOIN sys.all_objects b
+)
+SELECT @Password = STRING_AGG(CharValue, '')
+FROM PasswordCTE;
+
+SET @ConnStr = REPLACE(@ConnStr, '#INITCAT', DB_NAME())
+SET @ConnStr = REPLACE(@ConnStr, '#USERNAME', DB_NAME() + '_User')
+SET @ConnStr = REPLACE(@ConnStr, '#PASSWORD', @Password)
+
+DECLARE
+    @Script TABLE(Code NVARCHAR(2048), Connstr NVARCHAr(2048), IdNum INT IDENTITY(1, 1))
+
+INSERT INTO @Script
+(Code, Connstr)
+VALUES
+('CREATE USER ' + QUOTENAME(DB_NAME() + '_User') + ' WITH PASSWORD=N''' + @Password + ''', DEFAULT_SCHEMA=[dbo]', @ConnStr)
+, ('GO', NULL)
+, ('EXEC sp_addrolemember N''db_executor'', N''' + DB_NAME() + '_User''', NULL)
+, ('GO', NULL)
+, ('EXEC sp_addrolemember N''db_datareader'', N''' + DB_NAME() + '_User''', NULL)
+, ('GO', NULL)
+, ('EXEC sp_addrolemember N''db_datawriter'', N''' + DB_NAME() + '_User''', NULL)
+, ('GO', NULL)
+, ('--EXEC sp_addrolemember N''db_owner'', N''' + DB_NAME() + '_User''', NULL)
+, ('GO', NULL)
+
+SELECT Code AS [Execute this in App DB], Connstr AS [Update/Add this in Env. vars.Connectionstrings(!!!!!Name = DataBase!!!!)] from @Script ORDER BY IdNum
+]]>
+			</Code>
+		</Snippet>
+	</CodeSnippet>
+</CodeSnippets>
